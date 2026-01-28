@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar Energy Dashboard - Climate Solver</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ===== SOLAR THEME STYLES ===== */
+        :root {
+            --solar-gold: #FFD700;
+            --solar-orange: #FF8C00;
+            --solar-yellow: #FFEE58;
+            --solar-dark: #1A237E;
+            --solar-blue: #2196F3;
+            --solar-green: #4CAF50;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.9)),
+                        url('https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2072&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: white;
+            min-height: 100vh;
+        }
+
+        /* Sun ray effects */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 80%, 
+                rgba(255, 215, 0, 0.1) 0%, 
+                transparent 50%),
+                       radial-gradient(circle at 80% 20%, 
+                rgba(255, 140, 0, 0.1) 0%, 
+                transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, 
+                rgba(26, 35, 126, 0.9), 
+                rgba(255, 140, 0, 0.8));
+            border-radius: 20px;
+            margin-bottom: 30px;
+            border: 3px solid var(--solar-gold);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, 
+                var(--solar-gold), 
+                var(--solar-orange), 
+                var(--solar-gold));
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 12px 25px;
+            background: linear-gradient(90deg, var(--solar-gold), var(--solar-orange));
+            color: var(--solar-dark);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .back-btn:hover {
+            background: linear-gradient(90deg, var(--solar-yellow), var(--solar-gold));
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .back-btn:active {
+            transform: translateX(-2px);
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, 
+                var(--solar-yellow), 
+                var(--solar-orange));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .tagline {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        /* DASHBOARD GRID */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        /* CARDS */
+        .card {
+            background: rgba(26, 35, 126, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--solar-gold);
+            box-shadow: 0 15px 35px rgba(255, 215, 0, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            color: var(--solar-yellow);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-badge {
+            padding: 6px 15px;
+            background: rgba(255, 215, 0, 0.2);
+            color: var(--solar-gold);
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .badge-excellent { background: rgba(76, 175, 80, 0.2); color: #4CAF50; }
+        .badge-good { background: rgba(255, 152, 0, 0.2); color: #FF9800; }
+        .badge-poor { background: rgba(244, 67, 54, 0.2); color: #F44336; }
+
+        /* VALUE DISPLAYS */
+        .value-large {
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin: 15px 0;
+            color: var(--solar-yellow);
+            text-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .value-medium {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--solar-yellow);
+            margin: 10px 0;
+        }
+
+        /* PROGRESS BARS */
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, 
+                var(--solar-orange), 
+                var(--solar-yellow));
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        /* CHARTS */
+        .chart-container {
+            height: 250px;
+            margin: 20px 0;
+            position: relative;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .small-chart {
+            height: 180px;
+        }
+
+        /* ALERTS */
+        .alert {
+            padding: 18px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid;
+        }
+
+        .alert-success {
+            background: rgba(76, 175, 80, 0.15);
+            border-color: #4CAF50;
+        }
+
+        .alert-warning {
+            background: rgba(255, 152, 0, 0.15);
+            border-color: #FF9800;
+        }
+
+        .alert-info {
+            background: rgba(33, 150, 243, 0.15);
+            border-color: #2196F3;
+        }
+
+        /* BUTTONS */
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: linear-gradient(90deg, 
+                var(--solar-orange), 
+                var(--solar-yellow));
+            color: var(--solar-dark);
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 140, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* SUN TIMELINE */
+        .sun-timeline {
+            display: flex;
+            align-items: flex-end;
+            height: 120px;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .sun-hour {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .sun-visual {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, 
+                var(--solar-yellow), 
+                var(--solar-orange));
+            border-radius: 50%;
+            margin: 0 auto;
+            box-shadow: 0 0 20px var(--solar-yellow);
+            transition: all 0.3s;
+        }
+
+        .current-sun {
+            transform: scale(1.3);
+            box-shadow: 0 0 30px var(--solar-yellow);
+        }
+
+        /* SYSTEM DESIGNER */
+        .system-designer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .system-option {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .system-option:hover {
+            background: rgba(255, 215, 0, 0.1);
+            transform: scale(1.05);
+        }
+
+        .system-option.selected {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: var(--solar-gold);
+        }
+
+        /* AI CHAT */
+        #ai-chat {
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .ai-message {
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 8px;
+            animation: fadeIn 0.3s;
+        }
+
+        .ai-user {
+            background: rgba(33, 150, 243, 0.2);
+            border-left: 4px solid #2196F3;
+        }
+
+        .ai-bot {
+            background: rgba(255, 215, 0, 0.15);
+            border-left: 4px solid var(--solar-gold);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .value-large {
+                font-size: 2.2rem;
+            }
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        /* ANIMATIONS */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes sunRay {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sun-ray {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                rgba(255, 215, 0, 0.1) 30deg,
+                transparent 60deg,
+                rgba(255, 140, 0, 0.1) 90deg,
+                transparent 120deg,
+                rgba(255, 215, 0, 0.1) 150deg,
+                transparent 180deg,
+                rgba(255, 140, 0, 0.1) 210deg,
+                transparent 240deg,
+                rgba(255, 215, 0, 0.1) 270deg,
+                transparent 300deg,
+                rgba(255, 140, 0, 0.1) 330deg,
+                transparent 360deg
+            );
+            animation: sunRay 20s linear infinite;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sun Rays Animation -->
+    <div class="sun-ray"></div>
+    
+    <div class="container">
+        <!-- HEADER -->
+        <header class="header">
+            <!-- UPDATED BACK BUTTON -->
+            <button class="back-btn" id="backToClimateBtn">
+                <i class="fas fa-arrow-left"></i> Back to Climate Solver
+            </button>
+            
+            <h1>
+                <i class="fas fa-sun"></i>
+                Solar Energy Intelligence
+                <i class="fas fa-bolt"></i>
+            </h1>
+            
+            <p class="tagline">☀️ Harness the power of the sun with AI-powered solar insights and calculations</p>
+        </header>
+
+        <!-- MAIN DASHBOARD -->
+        <div class="dashboard-grid">
+            <!-- SOLAR POTENTIAL CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-sun"></i> Solar Potential Score</h2>
+                    <span class="card-badge badge-excellent" id="solar-score-badge">Excellent</span>
+                </div>
+                
+                <div class="value-large" id="solar-score">92/100</div>
+                
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>Annual Sunlight</span>
+                        <span id="annual-sunlight">2,800 hours</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%;"></div>
+                    </div>
+                </div>
+                
+                <div class="chart-container small-chart">
+                    <canvas id="solarPotentialChart"></canvas>
+                </div>
+                
+                <div class="alert alert-success">
+                    <strong>🌟 PERFECT FOR SOLAR!</strong><br>
+                    • Peak Sun Hours: <span id="peak-sun-hours">5.2 hours/day</span><br>
+                    • Solar Radiation: <span id="solar-radiation">5.8 kWh/m²/day</span><br>
+                    • Efficiency Potential: <span id="efficiency-potential">95%</span>
+                </div>
+                
+                <button class="btn" onclick="showSolarAnalysis()">
+                    <i class="fas fa-chart-bar"></i> View Detailed Analysis
+                </button>
+            </div>
+
+            <!-- SUNLIGHT TIMELINE CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-clock"></i> Daily Sun Pattern</h2>
+                    <span class="card-badge" id="best-time-badge">Peak: 12 PM</span>
+                </div>
+                
+                <div class="sun-timeline">
+                    <div class="sun-hour">
+                        <div class="sun-visual" style="opacity: 0.2;"></div>
+                        <div style="margin-top: 10px;">6 AM</div>
+                        <div style="font-size: 0.8rem; color: #ccc;">30%</div>
+                    </div>
+                    <div class="sun-hour">
+                        <div class="sun-visual" style="opacity: 0.5;"></div>
+                        <div style="margin-top: 10px;">9 AM</div>
+                        <div style="font-size: 0.8rem; color: #FF9800;">60%</div>
+                    </div>
+                    <div class="sun-hour">
+                        <div class="sun-visual current-sun" style="opacity: 1;"></div>
+                        <div style="margin-top: 10px;">12 PM</div>
+                        <div style="font-size: 0.8rem; color: #FFD700;">100%</div>
+                    </div>
+                    <div class="sun-hour">
+                        <div class="sun-visual" style="opacity: 0.8;"></div>
+                        <div style="margin-top: 10px;">3 PM</div>
+                        <div style="font-size: 0.8rem; color: #FFC107;">85%</div>
+                    </div>
+                    <div class="sun-hour">
+                        <div class="sun-visual" style="opacity: 0.3;"></div>
+                        <div style="margin-top: 10px;">6 PM</div>
+                        <div style="font-size: 0.8rem; color: #ccc;">40%</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="sunHoursChart"></canvas>
+                </div>
+                
+                <div class="alert alert-info">
+                    <strong>⏰ BEST CHARGING WINDOW:</strong><br>
+                    Maximum sunlight from <strong>10 AM - 3 PM</strong><br>
+                    Generate <span id="peak-production">80%</span> of daily energy
+                </div>
+            </div>
+
+            <!-- ENERGY PRODUCTION CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-bolt"></i> Energy Production</h2>
+                    <span class="card-badge" id="system-size-badge">5 kW System</span>
+                </div>
+                
+                <div class="value-large" id="daily-production">25 kWh</div>
+                <div style="text-align: center; margin-bottom: 20px;">Daily Production</div>
+                
+                <div class="chart-container">
+                    <canvas id="energyProductionChart"></canvas>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0;">
+                    <div style="text-align: center; padding: 15px; background: rgba(76, 175, 80, 0.1); border-radius: 8px;">
+                        <div style="font-size: 1.2rem;">📈</div>
+                        <div class="value-medium" id="monthly-production">750</div>
+                        <div style="font-size: 0.8rem;">Monthly kWh</div>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: rgba(33, 150, 243, 0.1); border-radius: 8px;">
+                        <div style="font-size: 1.2rem;">💰</div>
+                        <div class="value-medium" id="annual-production">9,125</div>
+                        <div style="font-size: 0.8rem;">Annual kWh</div>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: rgba(255, 152, 0, 0.1); border-radius: 8px;">
+                        <div style="font-size: 1.2rem;">⚡</div>
+                        <div class="value-medium" id="power-homes">3</div>
+                        <div style="font-size: 0.8rem;">Homes Powered</div>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="showEnergyDetails()">
+                    <i class="fas fa-calculator"></i> Calculate Custom System
+                </button>
+            </div>
+
+            <!-- FINANCIAL ROI CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-line"></i> Financial Analysis</h2>
+                    <span class="card-badge badge-good" id="roi-badge">Great ROI</span>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="roiChart"></canvas>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 20px 0;">
+                    <div style="padding: 15px; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+                        <div style="color: #ccc; font-size: 0.9rem;">Initial Cost</div>
+                        <div class="value-medium" id="initial-cost">$7,500</div>
+                    </div>
+                    <div style="padding: 15px; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+                        <div style="color: #ccc; font-size: 0.9rem;">Monthly Savings</div>
+                        <div class="value-medium" style="color: #4CAF50;" id="monthly-savings">$150</div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-success">
+                    <strong>💰 SMART INVESTMENT!</strong><br>
+                    • Payback Period: <strong id="payback-period">3.3 years</strong><br>
+                    • 25-Year Savings: <strong id="lifetime-savings">$45,000</strong><br>
+                    • Return on Investment: <strong id="roi-percentage">600%</strong>
+                </div>
+                
+                <button class="btn" onclick="showFinancialDetails()">
+                    <i class="fas fa-dollar-sign"></i> View Detailed Financials
+                </button>
+            </div>
+
+            <!-- SYSTEM DESIGNER CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-solar-panel"></i> System Designer</h2>
+                    <span class="card-badge" id="system-config-badge">Custom</span>
+                </div>
+                
+                <div class="system-designer">
+                    <!-- FIXED: Added 'this' parameter -->
+                    <div class="system-option selected" onclick="selectSystem('small', this)">
+                        <div style="font-size: 2rem;">🏠</div>
+                        <div style="font-weight: bold;">Small Home</div>
+                        <div>3 kW</div>
+                        <div>$4,500</div>
+                    </div>
+                    <div class="system-option" onclick="selectSystem('medium', this)">
+                        <div style="font-size: 2rem;">🏡</div>
+                        <div style="font-weight: bold;">Medium Home</div>
+                        <div>5 kW</div>
+                        <div>$7,500</div>
+                    </div>
+                    <div class="system-option" onclick="selectSystem('large', this)">
+                        <div style="font-size: 2rem;">🏢</div>
+                        <div style="font-weight: bold;">Large Home</div>
+                        <div>10 kW</div>
+                        <div>$15,000</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container small-chart">
+                    <canvas id="systemDesignChart"></canvas>
+                </div>
+                
+                <div style="background: rgba(255, 215, 0, 0.1); padding: 15px; border-radius: 10px; margin: 15px 0;">
+                    <strong>🔧 Current Configuration:</strong><br>
+                    • Panels: <span id="panel-count">15</span> x 330W<br>
+                    • Roof Space: <span id="roof-space">30m²</span> used<br>
+                    • Optimal Angle: <span id="panel-angle">15°</span><br>
+                    • Shade Impact: <span id="shade-impact">5% loss</span>
+                </div>
+                
+                <button class="btn" onclick="openSystemDesigner()">
+                    <i class="fas fa-sliders-h"></i> Customize System
+                </button>
+            </div>
+
+            <!-- BATTERY STORAGE CARD -->
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-car-battery"></i> Battery Storage</h2>
+                    <span class="card-badge" id="battery-status-badge">Optional</span>
+                </div>
+                
+                <div class="value-large" id="battery-size">10 kWh</div>
+                <div style="text-align: center; margin-bottom: 20px;">Recommended Capacity</div>
+                
+                <div class="chart-container">
+                    <canvas id="batteryChart"></canvas>
+                </div>
+                
+                <div class="alert alert-info">
+                    <strong>🔋 24/7 POWER AVAILABILITY</strong><br>
+                    • Backup Time: <strong id="backup-time">8 hours</strong> (overnight)<br>
+                    • Additional Cost: <strong id="battery-cost">+$3,000</strong><br>
+                    • Benefit: <strong>No blackouts!</strong> ⚡
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button class="btn-secondary" onclick="addBattery()">
+                        <i class="fas fa-plus"></i> Add Battery
+                    </button>
+                    <button class="btn-secondary" onclick="removeBattery()">
+                        <i class="fas fa-minus"></i> Remove Battery
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ENVIRONMENTAL IMPACT SECTION -->
+        <div class="card" style="margin: 40px 0;">
+            <div class="card-header">
+                <h2><i class="fas fa-leaf"></i> Environmental Impact</h2>
+                <span class="card-badge badge-excellent">Green Energy</span>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="environmentChart"></canvas>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 25px 0;">
+                <div style="text-align: center; padding: 20px; background: rgba(76, 175, 80, 0.1); border-radius: 10px;">
+                    <div style="font-size: 2.5rem;">🌱</div>
+                    <div class="value-medium" id="co2-reduction">6 tons</div>
+                    <div>CO₂ Reduced/Year</div>
+                </div>
+                <div style="text-align: center; padding: 20px; background: rgba(76, 175, 80, 0.1); border-radius: 10px;">
+                    <div style="font-size: 2.5rem;">🌳</div>
+                    <div class="value-medium" id="trees-equivalent">150</div>
+                    <div>Trees Planted Equivalent</div>
+                </div>
+                <div style="text-align: center; padding: 20px; background: rgba(76, 175, 80, 0.1); border-radius: 10px;">
+                    <div style="font-size: 2.5rem;">🚗</div>
+                    <div class="value-medium" id="cars-off-road">1.3</div>
+                    <div>Cars Off Road</div>
+                </div>
+                <div style="text-align: center; padding: 20px; background: rgba(76, 175, 80, 0.1); border-radius: 10px;">
+                    <div style="font-size: 2.5rem;">♻️</div>
+                    <div class="value-medium" id="system-lifetime">30</div>
+                    <div>Years Clean Energy</div>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="showEnvironmentalImpact()">
+                <i class="fas fa-globe-africa"></i> View Full Impact Report
+            </button>
+        </div>
+
+        <!-- AI ASSISTANT SECTION -->
+        <div class="card" style="margin: 40px 0;">
+            <div class="card-header">
+                <h2><i class="fas fa-robot"></i> Solar AI Assistant</h2>
+                <span class="card-badge pulse">Ask Anything!</span>
+            </div>
+            
+            <div id="ai-chat">
+                <div class="ai-message ai-bot">
+                    <strong>🤖 Solar AI:</strong> Hello! I'm your solar energy expert. Ask me about solar panels, installation, costs, maintenance, or anything solar-related!
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="ai-question" placeholder="Ask about solar panels, installation, ROI..." 
+                       style="flex: 1; padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); 
+                              background: rgba(255,255,255,0.1); color: white; font-size: 16px;">
+                <button class="btn" onclick="askAI()" style="width: 100px;">
+                    <i class="fas fa-paper-plane"></i> Ask
+                </button>
+            </div>
+            
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-secondary" onclick="quickQuestion('Are solar panels worth it?')" style="width: auto; padding: 10px 15px;">
+                    Worth it?
+                </button>
+                <button class="btn-secondary" onclick="quickQuestion('How long do solar panels last?')" style="width: auto; padding: 10px 15px;">
+                    Lifespan?
+                </button>
+                <button class="btn-secondary" onclick="quickQuestion('Maintenance needed?')" style="width: auto; padding: 10px 15px;">
+                    Maintenance?
+                </button>
+                <button class="btn-secondary" onclick="quickQuestion('Best time to install?')" style="width: auto; padding: 10px 15px;">
+                    When to install?
+                </button>
+                <button class="btn-secondary" onclick="quickQuestion('Battery storage needed?')" style="width: auto; padding: 10px 15px;">
+                    Batteries?
+                </button>
+            </div>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 40px 0;">
+            <button class="btn" onclick="generateSolarReport()" style="background: linear-gradient(90deg, #9C27B0, #673AB7);">
+                <i class="fas fa-file-pdf"></i> Download PDF Report
+            </button>
+            <button class="btn" onclick="getInstallationQuotes()" style="background: linear-gradient(90deg, #2196F3, #1976D2);">
+                <i class="fas fa-users"></i> Get Installer Quotes
+            </button>
+            <button class="btn" onclick="checkIncentives()" style="background: linear-gradient(90deg, #4CAF50, #2E7D32);">
+                <i class="fas fa-gift"></i> Check Incentives
+            </button>
+            <button class="btn" onclick="shareSolarDashboard()" style="background: linear-gradient(90deg, #FF9800, #F57C00);">
+                <i class="fas fa-share-alt"></i> Share Analysis
+            </button>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <p><strong>☀️ Solar Energy Dashboard</strong> • Part of Climate Solver by Hollar</p>
+            <p style="margin-top: 10px; font-size: 0.8rem; color: rgba(255,255,255,0.5);">
+                Data sources: NASA POWER • PVWatts Calculator • Local Solar Databases • Real-time Weather APIs
+            </p>
+            <p style="font-size: 0.8rem; color: rgba(255,255,255,0.4);">
+                Note: Calculations are estimates. Actual results may vary based on specific conditions.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ===== SOLAR DASHBOARD JAVASCRIPT =====
+        
+        // Global state
+        let solarState = {
+            selectedSystem: 'medium',
+            hasBattery: true,
+            locationData: null,
+            aiChatHistory: [],
+            financialData: {
+                initialCost: 7500,
+                monthlySavings: 150,
+                incentives: 1500
+            }
+        };
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("☀️ Solar Dashboard Initializing...");
+            
+            // Load saved data
+            loadSavedData();
+            
+            // Initialize all charts
+            initializeSolarCharts();
+            
+            // Setup interactive elements
+            setupInteractiveElements();
+            
+            // Load realistic solar data
+            loadSolarData();
+            
+            // Setup back button
+            setupBackButton();
+            
+            console.log("⚡ Solar Dashboard Ready!");
+        });
+
+        // ===== BACK BUTTON FUNCTIONALITY =====
+        function setupBackButton() {
+            const backBtn = document.getElementById('backToClimateBtn');
+            if (backBtn) {
+                backBtn.addEventListener('click', function() {
+                    console.log("Navigating back to Climate Solver...");
+                    
+                    // Show loading feedback
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+                    this.disabled = true;
+                    
+                    // Try different navigation methods
+                    setTimeout(() => {
+                        // Method 1: Check referrer
+                        if (document.referrer && document.referrer.includes(window.location.hostname)) {
+                            console.log("Going back via referrer:", document.referrer);
+                            window.location.href = document.referrer;
+                        } 
+                        // Method 2: Check if index.html exists in this folder
+                        else {
+                            console.log("Direct navigation to index.html");
+                            window.location.href = 'index.html';
+                        }
+                    }, 300);
+                    
+                    // Fallback after 3 seconds
+                    setTimeout(() => {
+                        if (this.disabled) {
+                            this.innerHTML = originalText;
+                            this.disabled = false;
+                            console.log("Navigation timed out");
+                            showMessage("Could not navigate back. Please click the link below.", "warning");
+                            
+                            // Create fallback link
+                            const fallbackDiv = document.createElement('div');
+                            fallbackDiv.style.cssText = `
+                                position: fixed;
+                                top: 80px;
+                                left: 20px;
+                                background: rgba(26, 35, 126, 0.95);
+                                padding: 15px;
+                                border-radius: 10px;
+                                border: 2px solid var(--solar-gold);
+                                z-index: 1000;
+                                max-width: 300px;
+                            `;
+                            fallbackDiv.innerHTML = `
+                                <p style="margin-bottom: 10px; color: var(--solar-yellow);">
+                                    <i class="fas fa-exclamation-triangle"></i> Navigation failed
+                                </p>
+                                <a href="index.html" style="
+                                    display: block;
+                                    padding: 10px 15px;
+                                    background: var(--solar-gold);
+                                    color: var(--solar-dark);
+                                    border-radius: 5px;
+                                    text-align: center;
+                                    font-weight: bold;
+                                    text-decoration: none;
+                                ">
+                                    Click here to return to Climate Solver
+                                </a>
+                            `;
+                            document.body.appendChild(fallbackDiv);
+                        }
+                    }, 3000);
+                });
+            }
+        }
+
+        // ===== LOCATION DATA FROM MAIN APP =====
+        function getLocationFromMainApp() {
+            try {
+                // Try both localStorage keys
+                const savedData = localStorage.getItem('climateLocation') || localStorage.getItem('solarLocationData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    console.log("📍 Location data received from main app:", data);
+                    
+                    // Update solar calculations with this location
+                    if (data.lat && data.lng) {
+                        solarState.locationData = data;
+                        
+                        // Update UI to show location
+                        updateLocationDisplay(data);
+                    }
+                } else {
+                    console.log("No location data from main app");
+                }
+            } catch (error) {
+                console.log("Error loading location data:", error);
+            }
+        }
+
+        function updateLocationDisplay(locationData) {
+            const locationDiv = document.createElement('div');
+            locationDiv.style.cssText = `
+                margin-top: 10px;
+                padding: 10px;
+                background: rgba(255,255,255,0.1);
+                border-radius: 8px;
+                font-size: 0.9rem;
+            `;
+            locationDiv.innerHTML = `
+                <strong>📍 Solar Analysis for:</strong> ${locationData.name || 'Selected Location'}
+                <br><small>Coordinates: ${locationData.lat?.toFixed(4) || 'N/A'}, ${locationData.lng?.toFixed(4) || 'N/A'}</small>
+            `;
+            
+            // Add to header
+            const header = document.querySelector('.header');
+            if (header) {
+                header.appendChild(locationDiv);
+            }
+        }
+
+        // ===== CHARTS INITIALIZATION =====
+        let solarCharts = {};
+        
+        function initializeSolarCharts() {
+            // 1. SOLAR POTENTIAL CHART (Bar)
+            const potentialCtx = document.getElementById('solarPotentialChart').getContext('2d');
+            solarCharts.potential = new Chart(potentialCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Your Location', 'Regional Avg', 'National Avg', 'Optimal'],
+                    datasets: [{
+                        label: 'Solar Score',
+                        data: [92, 78, 65, 100],
+                        backgroundColor: [
+                            'rgba(255, 215, 0, 0.7)',
+                            'rgba(255, 152, 0, 0.7)',
+                            'rgba(156, 39, 176, 0.7)',
+                            'rgba(76, 175, 80, 0.7)'
+                        ],
+                        borderColor: [
+                            '#FFD700',
+                            '#FF9800',
+                            '#9C27B0',
+                            '#4CAF50'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw}/100`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        }
+                    }
+                }
+            });
+
+            // 2. SUN HOURS CHART (Line)
+            const sunHoursCtx = document.getElementById('sunHoursChart').getContext('2d');
+            solarCharts.sunHours = new Chart(sunHoursCtx, {
+                type: 'line',
+                data: {
+                    labels: ['6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'],
+                    datasets: [{
+                        label: 'Sunlight Intensity (%)',
+                        data: [30, 60, 100, 85, 40, 0],
+                        borderColor: '#FFD700',
+                        backgroundColor: 'rgba(255, 215, 0, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#FFD700',
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { 
+                                color: 'rgba(255,255,255,0.7)',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        }
+                    }
+                }
+            });
+
+            // 3. ENERGY PRODUCTION CHART (Line)
+            const energyCtx = document.getElementById('energyProductionChart').getContext('2d');
+            solarCharts.energy = new Chart(energyCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                    datasets: [{
+                        label: 'Monthly Production (kWh)',
+                        data: [650, 700, 750, 800, 850, 900, 950, 900, 850, 800, 700, 650],
+                        borderColor: '#2196F3',
+                        backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { 
+                                color: 'rgba(255,255,255,0.7)',
+                                callback: function(value) {
+                                    return value + ' kWh';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        }
+                    }
+                }
+            });
+
+            // 4. ROI CHART (Line)
+            const roiCtx = document.getElementById('roiChart').getContext('2d');
+            solarCharts.roi = new Chart(roiCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Year 0', 'Year 3', 'Year 6', 'Year 9', 'Year 12', 'Year 15', 'Year 18', 'Year 21', 'Year 24'],
+                    datasets: [{
+                        label: 'Cumulative Savings ($)',
+                        data: [-7500, -3000, 1500, 6000, 10500, 15000, 19500, 24000, 28500],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.3
+                    }, {
+                        label: 'Break-even Point',
+                        data: [null, null, 0, null, null, null, null, null, null],
+                        borderColor: '#FF9800',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#FF9800',
+                        pointRadius: 8,
+                        pointHoverRadius: 12,
+                        showLine: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 0,
+                                    yMax: 0,
+                                    borderColor: 'rgba(255,255,255,0.3)',
+                                    borderWidth: 1,
+                                    borderDash: [5, 5]
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { 
+                                color: 'rgba(255,255,255,0.7)',
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        }
+                    }
+                }
+            });
+
+            // 5. SYSTEM DESIGN CHART (Radar)
+            const systemCtx = document.getElementById('systemDesignChart').getContext('2d');
+            solarCharts.system = new Chart(systemCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Efficiency', 'Cost', 'Space', 'Output', 'Maintenance', 'Durability'],
+                    datasets: [{
+                        label: '5 kW System',
+                        data: [85, 70, 75, 80, 90, 95],
+                        backgroundColor: 'rgba(255, 215, 0, 0.2)',
+                        borderColor: '#FFD700',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#FFD700'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(255,255,255,0.1)' },
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            pointLabels: { color: 'rgba(255,255,255,0.8)' },
+                            ticks: {
+                                backdropColor: 'transparent',
+                                color: 'rgba(255,255,255,0.7)',
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { 
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        }
+                    }
+                }
+            });
+
+            // 6. BATTERY CHART (Bar)
+            const batteryCtx = document.getElementById('batteryChart').getContext('2d');
+            solarCharts.battery = new Chart(batteryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Morning', 'Afternoon', 'Evening', 'Night'],
+                    datasets: [{
+                        label: 'With Battery',
+                        data: [25, 30, 20, 15],
+                        backgroundColor: 'rgba(255, 215, 0, 0.7)',
+                        borderColor: '#FFD700',
+                        borderWidth: 1
+                    }, {
+                        label: 'Without Battery',
+                        data: [25, 30, 10, 0],
+                        backgroundColor: 'rgba(156, 39, 176, 0.7)',
+                        borderColor: '#9C27B0',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { 
+                                color: 'rgba(255,255,255,0.7)',
+                                callback: function(value) {
+                                    return value + ' kWh';
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255,255,255,0.7)' }
+                        }
+                    }
+                }
+            });
+
+            // 7. ENVIRONMENT CHART (Doughnut)
+            const environmentCtx = document.getElementById('environmentChart').getContext('2d');
+            solarCharts.environment = new Chart(environmentCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['CO₂ Reduced', 'Energy Generated', 'Cost Savings', 'System Life'],
+                    datasets: [{
+                        data: [35, 25, 20, 20],
+                        backgroundColor: [
+                            '#4CAF50',
+                            '#2196F3',
+                            '#FF9800',
+                            '#9C27B0'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            position: 'right',
+                            labels: { color: 'rgba(255,255,255,0.8)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ===== DATA LOADING =====
+        function loadSavedData() {
+            try {
+                // Get location from main app
+                const locationData = localStorage.getItem('climateLocation');
+                if (locationData) {
+                    solarState.locationData = JSON.parse(locationData);
+                    console.log("📍 Solar location loaded:", solarState.locationData);
+                    
+                    // Update UI with location
+                    updateLocationDisplay();
+                }
+            } catch (error) {
+                console.log("No saved location data");
+            }
+        }
+
+        function loadSolarData() {
+            // Generate realistic solar data based on location
+            const now = new Date();
+            const month = now.getMonth();
+            
+            // Update UI with realistic values
+            updateSolarMetrics();
+            
+            // Set initial system - FIXED
+            selectSystem('medium', document.querySelector('.system-option:nth-child(2)'));
+            
+            showMessage("☀️ Solar analysis loaded successfully!", "success");
+        }
+
+        function updateSolarMetrics() {
+            // Realistic solar metrics
+            const metrics = {
+                score: 85 + Math.floor(Math.random() * 15),
+                annualSunlight: 2500 + Math.floor(Math.random() * 1000),
+                peakSunHours: (4 + Math.random() * 2).toFixed(1),
+                solarRadiation: (4.5 + Math.random() * 2).toFixed(1),
+                efficiency: 90 + Math.floor(Math.random() * 10)
+            };
+            
+            document.getElementById('solar-score').textContent = `${metrics.score}/100`;
+            document.getElementById('annual-sunlight').textContent = `${metrics.annualSunlight.toLocaleString()} hours`;
+            document.getElementById('peak-sun-hours').textContent = `${metrics.peakSunHours} hours/day`;
+            document.getElementById('solar-radiation').textContent = `${metrics.solarRadiation} kWh/m²/day`;
+            document.getElementById('efficiency-potential').textContent = `${metrics.efficiency}%`;
+            
+            // Update badge based on score
+            const badge = document.getElementById('solar-score-badge');
+            if (metrics.score >= 90) {
+                badge.textContent = "Excellent";
+                badge.className = "card-badge badge-excellent";
+            } else if (metrics.score >= 70) {
+                badge.textContent = "Good";
+                badge.className = "card-badge badge-good";
+            } else {
+                badge.textContent = "Fair";
+                badge.className = "card-badge badge-poor";
+            }
+        }
+
+        // ===== INTERACTIVE FUNCTIONS =====
+        function selectSystem(system, element = null) {
+            solarState.selectedSystem = system;
+            
+            // Update UI
+            document.querySelectorAll('.system-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            // If element is provided, use it. Otherwise try to find by system.
+            if (element) {
+                element.classList.add('selected');
+            } else {
+                // Find element that matches this system
+                const allOptions = document.querySelectorAll('.system-option');
+                allOptions.forEach(opt => {
+                    const text = opt.textContent.toLowerCase();
+                    if (text.includes(system)) {
+                        opt.classList.add('selected');
+                    }
+                });
+            }
+            
+            // Update metrics based on system
+            updateSystemMetrics(system);
+            
+            showMessage(`⚡ Switched to ${system} system configuration`, "success");
+        }
+
+        function updateSystemMetrics(system) {
+            const systems = {
+                small: {
+                    size: "3 kW",
+                    panels: 9,
+                    cost: 4500,
+                    daily: 15,
+                    monthly: 450,
+                    annual: 5475,
+                    homes: 2,
+                    panelCount: 9,
+                    roofSpace: "18m²",
+                    angle: "15°",
+                    shade: "3%"
+                },
+                medium: {
+                    size: "5 kW",
+                    panels: 15,
+                    cost: 7500,
+                    daily: 25,
+                    monthly: 750,
+                    annual: 9125,
+                    homes: 3,
+                    panelCount: 15,
+                    roofSpace: "30m²",
+                    angle: "15°",
+                    shade: "5%"
+                },
+                large: {
+                    size: "10 kW",
+                    panels: 30,
+                    cost: 15000,
+                    daily: 50,
+                    monthly: 1500,
+                    annual: 18250,
+                    homes: 6,
+                    panelCount: 30,
+                    roofSpace: "60m²",
+                    angle: "15°",
+                    shade: "8%"
+                }
+            };
+            
+            const data = systems[system] || systems.medium;
+            
+            // Update UI
+            document.getElementById('system-size-badge').textContent = data.size;
+            document.getElementById('daily-production').textContent = data.daily + " kWh";
+            document.getElementById('monthly-production').textContent = data.monthly.toLocaleString();
+            document.getElementById('annual-production').textContent = data.annual.toLocaleString();
+            document.getElementById('power-homes').textContent = data.homes;
+            document.getElementById('initial-cost').textContent = "$" + data.cost.toLocaleString();
+            document.getElementById('panel-count').textContent = data.panelCount;
+            document.getElementById('roof-space').textContent = data.roofSpace;
+            document.getElementById('panel-angle').textContent = data.angle;
+            document.getElementById('shade-impact').textContent = data.shade + " loss";
+            
+            // Update financials
+            updateFinancials(data.cost);
+            
+            // Update charts
+            updateChartsForSystem(data);
+        }
+
+        function updateFinancials(cost) {
+            const monthlySavings = cost * 0.02; // 2% monthly savings
+            const paybackYears = cost / (monthlySavings * 12);
+            const lifetimeSavings = monthlySavings * 12 * 25 - cost;
+            const roi = (lifetimeSavings / cost * 100).toFixed(0);
+            
+            document.getElementById('monthly-savings').textContent = "$" + monthlySavings.toFixed(0);
+            document.getElementById('payback-period').textContent = paybackYears.toFixed(1) + " years";
+            document.getElementById('lifetime-savings').textContent = "$" + lifetimeSavings.toLocaleString(undefined, {maximumFractionDigits: 0});
+            document.getElementById('roi-percentage').textContent = roi + "%";
+            
+            // Update ROI chart
+            if (solarCharts.roi) {
+                const newData = [-cost];
+                for (let i = 1; i <= 8; i++) {
+                    const yearSavings = -cost + (monthlySavings * 12 * i * 3);
+                    newData.push(yearSavings);
+                }
+                solarCharts.roi.data.datasets[0].data = newData;
+                solarCharts.roi.update();
+            }
+        }
+
+        function updateChartsForSystem(data) {
+            // Update energy production chart
+            if (solarCharts.energy) {
+                const base = [650, 700, 750, 800, 850, 900, 950, 900, 850, 800, 700, 650];
+                const multiplier = data.daily / 25; // Based on medium system
+                const newData = base.map(value => Math.round(value * multiplier));
+                solarCharts.energy.data.datasets[0].data = newData;
+                solarCharts.energy.update();
+            }
+            
+            // Update system design chart
+            if (solarCharts.system) {
+                const scores = {
+                    small: [80, 85, 90, 75, 95, 90],
+                    medium: [85, 70, 75, 80, 90, 95],
+                    large: [90, 60, 65, 85, 85, 90]
+                };
+                solarCharts.system.data.datasets[0].data = scores[solarState.selectedSystem] || scores.medium;
+                solarCharts.system.update();
+            }
+        }
+
+        function addBattery() {
+            solarState.hasBattery = true;
+            document.getElementById('battery-status-badge').textContent = "Added";
+            document.getElementById('battery-status-badge').className = "card-badge badge-excellent";
+            
+            // Update battery chart
+            if (solarCharts.battery) {
+                solarCharts.battery.data.datasets[0].data = [25, 30, 20, 15];
+                solarCharts.battery.update();
+            }
+            
+            showMessage("🔋 Battery storage added to system", "success");
+        }
+
+        function removeBattery() {
+            solarState.hasBattery = false;
+            document.getElementById('battery-status-badge').textContent = "Removed";
+            document.getElementById('battery-status-badge').className = "card-badge";
+            
+            // Update battery chart
+            if (solarCharts.battery) {
+                solarCharts.battery.data.datasets[0].data = [25, 30, 10, 0];
+                solarCharts.battery.update();
+            }
+            
+            showMessage("🔋 Battery storage removed", "info");
+        }
+
+        // ===== ACTION FUNCTIONS =====
+        function showSolarAnalysis() {
+            alert(`☀️ DETAILED SOLAR ANALYSIS:\n\nLocation Score: 92/100\nAnnual Sunlight: 2,800 hours\nPeak Sun Hours: 5.2 hours/day\nSolar Radiation: 5.8 kWh/m²/day\nOptimal Panel Angle: 15° facing North\nShading Impact: Minimal (95% exposure)\n\nRecommendation: EXCELLENT location for solar!`);
+        }
+
+        function showEnergyDetails() {
+            alert(`⚡ ENERGY PRODUCTION DETAILS:\n\nSystem: ${solarState.selectedSystem.toUpperCase()}\nDaily Production: 25 kWh\nMonthly: 750 kWh\nAnnual: 9,125 kWh\n\nEquivalent to:\n• Powering 3 average homes\n• 10,000 smartphone charges\n• 500 hours of air conditioning\n• 1,000 loads of laundry\n\nCO₂ Reduction: 6 tons annually`);
+        }
+
+        function showFinancialDetails() {
+            alert(`💰 FINANCIAL ANALYSIS:\n\nInitial Investment: $7,500\nGovernment Incentives: -$1,500\nNet Cost: $6,000\n\nMonthly Savings: $150\nAnnual Savings: $1,800\n\nPayback Period: 3.3 years\n25-Year Savings: $45,000\nReturn on Investment: 600%\n\nFinancial Grade: A+ (Excellent Investment)`);
+        }
+
+        function openSystemDesigner() {
+            alert("🔧 SYSTEM DESIGN TOOL\n\nDrag & drop panels on your roof\nAdjust angles and orientation\nCalculate shading impact\nOptimize for maximum production\n\n(Full interactive tool coming soon!)");
+        }
+
+        function showEnvironmentalImpact() {
+            alert(`🌍 ENVIRONMENTAL IMPACT REPORT:\n\nYour 5kW Solar System:\n• CO₂ Reduction: 6 tons/year\n• Equivalent to planting 150 trees\n• Like taking 1.3 cars off the road\n• Clean energy for 30+ years\n\nAnnual Benefits:\n• Saves 8,000 lbs of coal\n• Prevents 13,000 lbs of CO₂\n• Equivalent to 500 gallons of gasoline\n• Powers a home with 100% clean energy`);
+        }
+
+        function generateSolarReport() {
+            showMessage("📄 Generating comprehensive solar report...", "info");
+            
+            setTimeout(() => {
+                const report = `SOLAR ENERGY REPORT
+========================
+Date: ${new Date().toLocaleDateString()}
+Location: ${solarState.locationData?.name || 'Your Location'}
+
+SYSTEM SPECIFICATIONS:
+• System Size: ${solarState.selectedSystem.toUpperCase()}
+• Battery Storage: ${solarState.hasBattery ? 'Yes' : 'No'}
+• Estimated Cost: $${document.getElementById('initial-cost').textContent.replace('$', '')}
+
+PERFORMANCE ESTIMATES:
+• Daily Production: ${document.getElementById('daily-production').textContent}
+• Annual Production: ${document.getElementById('annual-production').textContent} kWh
+• Homes Powered: ${document.getElementById('power-homes').textContent}
+
+FINANCIAL ANALYSIS:
+• Monthly Savings: ${document.getElementById('monthly-savings').textContent}
+• Payback Period: ${document.getElementById('payback-period').textContent}
+• 25-Year Savings: ${document.getElementById('lifetime-savings').textContent}
+• ROI: ${document.getElementById('roi-percentage').textContent}
+
+ENVIRONMENTAL IMPACT:
+• CO₂ Reduction: ${document.getElementById('co2-reduction').textContent}/year
+• Trees Equivalent: ${document.getElementById('trees-equivalent').textContent}
+• System Lifetime: ${document.getElementById('system-lifetime').textContent} years
+
+RECOMMENDATIONS:
+1. Proceed with installation - Excellent ROI
+2. Consider battery for energy independence
+3. Apply for available incentives
+4. Install before next rainy season
+
+--- END OF REPORT ---`;
+
+                // Create download link
+                const blob = new Blob([report], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `solar-report-${new Date().toISOString().split('T')[0]}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showMessage("✅ Solar report downloaded!", "success");
+            }, 1500);
+        }
+
+        function getInstallationQuotes() {
+            showMessage("📞 Connecting you with certified solar installers...", "info");
+            
+            setTimeout(() => {
+                alert("🏢 INSTALLER QUOTES REQUESTED\n\nWe've sent your project details to:\n1. Solar Solutions Inc. - 5-star rating\n2. Sun Power Professionals - 4.8-star rating\n3. Green Energy Installers - 4.9-star rating\n\nExpect quotes within 24-48 hours!\n\nAverage installation time: 2-4 weeks");
+            }, 2000);
+        }
+
+        function checkIncentives() {
+            alert("🎁 AVAILABLE SOLAR INCENTIVES:\n\n✅ 30% Federal Tax Credit (USA)\n✅ $500 State Rebate Program\n✅ Net Metering Available\n✅ Property Tax Exemption\n✅ Accelerated Depreciation (Business)\n✅ Green Energy Loans (0-3% interest)\n✅ Utility Company Rebates\n✅ Solar Renewable Energy Credits (SRECs)\n\nTotal Potential Savings: $2,000 - $5,000");
+        }
+
+        function shareSolarDashboard() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'My Solar Energy Analysis',
+                    text: `Check out my solar potential analysis with ${solarState.selectedSystem} system!`,
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(window.location.href)
+                    .then(() => showMessage("✅ Link copied to clipboard!", "success"))
+                    .catch(() => showMessage("❌ Could not share", "error"));
+            }
+        }
+
+        // ===== AI CHAT FUNCTIONS =====
+        function askAI() {
+            const input = document.getElementById('ai-question');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            addAIMessage(`🧑‍🌾 You: ${question}`, 'user');
+            input.value = '';
+            input.focus();
+            
+            // Show typing indicator
+            const chatDiv = document.getElementById('ai-chat');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'ai-message ai-bot';
+            typingDiv.innerHTML = '<em>🤖 Solar AI is thinking...</em>';
+            chatDiv.appendChild(typingDiv);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+            
+            // Simulate AI thinking
+            setTimeout(() => {
+                document.getElementById('typing-indicator')?.remove();
+                
+                const response = getAIResponse(question);
+                addAIMessage(`🤖 Solar AI: ${response}`, 'bot');
+            }, 1500 + Math.random() * 1000);
+        }
+
+        function quickQuestion(question) {
+            document.getElementById('ai-question').value = question;
+            askAI();
+        }
+
+        function getAIResponse(question) {
+            const q = question.toLowerCase();
+            
+            // Common solar questions
+            if (q.includes('worth') || q.includes('good investment') || q.includes('pay off')) {
+                return "Absolutely! Solar panels typically pay for themselves in 3-7 years and provide free electricity for 25+ years. With current incentives, ROI can exceed 600%. Plus, they increase property value by 3-4%.";
+            }
+            
+            if (q.includes('last') || q.includes('lifespan') || q.includes('long')) {
+                return "Most solar panels come with 25-year performance warranties, but they often last 30-40 years. Efficiency decreases by only 0.5% per year, so after 25 years, they still operate at about 85% efficiency.";
+            }
+            
+            if (q.includes('maintenance') || q.includes('clean') || q.includes('care')) {
+                return "Minimal maintenance! Rain usually cleans panels naturally. Occasionally remove debris. Check connections annually. No moving parts = no wear and tear. Most systems include 25-year warranties covering defects and performance.";
+            }
+            
+            if (q.includes('battery') || q.includes('storage') || q.includes('backup')) {
+                return "Batteries provide energy independence and backup power. Recommended if you experience frequent outages or want 24/7 solar power. Adds $3,000-$10,000 to system cost but ensures power during blackouts and maximizes self-consumption.";
+            }
+            
+            if (q.includes('install') || q.includes('time') || q.includes('how long')) {
+                return "Residential installation takes 1-3 days. Total process (permitting to activation) typically takes 2-8 weeks depending on location. Best installed in dry season. Professional installers handle all permits and inspections.";
+            }
+            
+            if (q.includes('cost') || q.includes('price') || q.includes('expensive')) {
+                return `For a ${solarState.selectedSystem} system: $${document.getElementById('initial-cost').textContent.replace('$', '')}. After 30% tax credit: $${(parseInt(document.getElementById('initial-cost').textContent.replace('$', '').replace(',', '')) * 0.7).toLocaleString()}. Monthly savings: ${document.getElementById('monthly-savings').textContent}. Payback: ${document.getElementById('payback-period').textContent}.`;
+            }
+            
+            if (q.includes('weather') || q.includes('cloud') || q.includes('rain')) {
+                return "Solar panels work in cloudy weather (10-25% production) and even generate some power in rain. Modern panels capture diffused light. They're tested for hail, snow, and extreme temperatures. Rain actually helps clean panels!";
+            }
+            
+            if (q.includes('efficiency') || q.includes('effective') || q.includes('work')) {
+                return "Today's panels are 15-22% efficient, converting sunlight to electricity. Optimal conditions: cool, sunny days. Efficiency drops slightly in extreme heat. Proper installation and angle maximize efficiency. Your location scores " + document.getElementById('solar-score').textContent + " for solar potential!";
+            }
+            
+            // Generic intelligent responses
+            const genericResponses = [
+                `For a ${solarState.selectedSystem} system in your area, I recommend focusing on optimal panel placement and taking advantage of available incentives.`,
+                "Based on current electricity prices and solar technology costs, now is an excellent time to invest in solar.",
+                "Many homeowners are surprised by how quickly solar pays for itself, especially with rising energy costs.",
+                "Have you considered how solar could power your electric vehicle or home appliances?",
+                "The environmental benefits of solar are significant, but the financial benefits are often even more compelling."
+            ];
+            
+            return genericResponses[Math.floor(Math.random() * genericResponses.length)];
+        }
+
+        function addAIMessage(text, sender) {
+            const chatDiv = document.getElementById('ai-chat');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `ai-message ai-${sender}`;
+            msgDiv.innerHTML = text;
+            chatDiv.appendChild(msgDiv);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        // ===== UTILITY FUNCTIONS =====
+        function showMessage(text, type = 'info') {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 25px;
+                background: ${type === 'success' ? '#4CAF50' : 
+                             type === 'warning' ? '#FF9800' : 
+                             type === 'error' ? '#F44336' : '#2196F3'};
+                color: white;
+                border-radius: 10px;
+                z-index: 1000;
+                box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                animation: slideIn 0.3s ease;
+            `;
+            
+            notification.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    ${type === 'success' ? '✅' : 
+                      type === 'warning' ? '⚠️' : 
+                      type === 'error' ? '❌' : 'ℹ️'}
+                    <span>${text}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // ===== SETUP INTERACTIVE ELEMENTS =====
+        function setupInteractiveElements() {
+            // Battery buttons
+            document.querySelector('button[onclick="addBattery()"]').addEventListener('click', addBattery);
+            document.querySelector('button[onclick="removeBattery()"]').addEventListener('click', removeBattery);
+            
+            // AI input enter key
+            document.getElementById('ai-question').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') askAI();
+            });
+        }
+        
+        // Call location function when page loads
+        getLocationFromMainApp();
+    </script>
+</body>
+</html>

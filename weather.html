@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #1a2980;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background-color: #1a2980;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        
+        .status-bar i {
+            margin-right: 8px;
+            color: #26d0ce;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .sidebar {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .weather-metrics {
+            list-style-type: none;
+            margin-top: 20px;
+        }
+        
+        .weather-metrics li {
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 5px solid transparent;
+        }
+        
+        .weather-metrics li.active {
+            background-color: #e6f7ff;
+            border-left: 5px solid #1a2980;
+            transform: translateX(5px);
+        }
+        
+        .weather-metrics li:hover:not(.active) {
+            background-color: #f5f5f5;
+            transform: translateX(5px);
+        }
+        
+        .metric-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .temperature .metric-icon {
+            background-color: #ff6b6b;
+        }
+        
+        .humidity .metric-icon {
+            background-color: #4ecdc4;
+        }
+        
+        .rainfall .metric-icon {
+            background-color: #45b7d1;
+        }
+        
+        .wind .metric-icon {
+            background-color: #96ceb4;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            margin-top: 20px;
+            transition: border 0.3s;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #1a2980;
+        }
+        
+        .main-content {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .graph-container {
+            margin-bottom: 40px;
+        }
+        
+        .graph-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .graph-title {
+            font-size: 1.8rem;
+            color: #1a2980;
+        }
+        
+        .timeframe-selector {
+            display: flex;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            padding: 5px;
+        }
+        
+        .timeframe {
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .timeframe.active {
+            background-color: #1a2980;
+            color: white;
+        }
+        
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+        
+        .current-weather {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .weather-card {
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+        
+        .weather-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card-title {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .card-value {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #1a2980;
+            margin-bottom: 10px;
+        }
+        
+        .card-unit {
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        .card-change {
+            font-size: 0.9rem;
+            margin-top: 10px;
+        }
+        
+        .positive {
+            color: #4CAF50;
+        }
+        
+        .negative {
+            color: #f44336;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            font-size: 0.9rem;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .current-weather {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .current-weather {
+                grid-template-columns: 1fr;
+            }
+            
+            .graph-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .timeframe-selector {
+                margin-top: 15px;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-cloud-sun"></i> Weather Forecast</h1>
+            <p class="subtitle">Detailed weather analysis with interactive graphs</p>
+            <div class="status-bar">
+                <div><i class="fas fa-satellite"></i> Live data streaming active</div>
+                <div><i class="fas fa-microchip"></i> Climate Solver v3.2 running in background</div>
+                <div><i class="fas fa-sync-alt"></i> Last updated: <span id="update-time">Just now</span></div>
+            </div>
+        </header>
+        
+        <div class="dashboard">
+            <div class="sidebar">
+                <h2><i class="fas fa-chart-bar"></i> Weather Graphs</h2>
+                <p>This is the Weather page with graphs for temperature, humidity, rainfall, and wind. Your main Climate Solver app is still running in the background.</p>
+                
+                <ul class="weather-metrics">
+                    <li class="temperature active" data-metric="temperature">
+                        <div class="metric-icon">
+                            <i class="fas fa-thermometer-half"></i>
+                        </div>
+                        <div>
+                            <h3>Temperature</h3>
+                            <p>Current: 22°C</p>
+                        </div>
+                    </li>
+                    <li class="humidity" data-metric="humidity">
+                        <div class="metric-icon">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div>
+                            <h3>Humidity</h3>
+                            <p>Current: 65%</p>
+                        </div>
+                    </li>
+                    <li class="rainfall" data-metric="rainfall">
+                        <div class="metric-icon">
+                            <i class="fas fa-cloud-rain"></i>
+                        </div>
+                        <div>
+                            <h3>Rainfall</h3>
+                            <p>Current: 2.4mm</p>
+                        </div>
+                    </li>
+                    <li class="wind" data-metric="wind">
+                        <div class="metric-icon">
+                            <i class="fas fa-wind"></i>
+                        </div>
+                        <div>
+                            <h3>Wind</h3>
+                            <p>Current: 12 km/h</p>
+                        </div>
+                    </li>
+                </ul>
+                
+                <input type="text" class="search-box" placeholder="Search location or metric...">
+            </div>
+            
+            <div class="main-content">
+                <div class="graph-container">
+                    <div class="graph-header">
+                        <h2 class="graph-title">Temperature Trends</h2>
+                        <div class="timeframe-selector">
+                            <div class="timeframe active" data-timeframe="day">24 Hours</div>
+                            <div class="timeframe" data-timeframe="week">7 Days</div>
+                            <div class="timeframe" data-timeframe="month">30 Days</div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weatherChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="current-weather">
+                    <div class="weather-card">
+                        <div class="card-title">Temperature</div>
+                        <div class="card-value">22°C</div>
+                        <div class="card-unit">Celsius</div>
+                        <div class="card-change positive"><i class="fas fa-arrow-up"></i> +2° from yesterday</div>
+                    </div>
+                    
+                    <div class="weather-card">
+                        <div class="card-title">Humidity</div>
+                        <div class="card-value">65%</div>
+                        <div class="card-unit">Relative</div>
+                        <div class="card-change negative"><i class="fas fa-arrow-down"></i> -5% from yesterday</div>
+                    </div>
+                    
+                    <div class="weather-card">
+                        <div class="card-title">Rainfall</div>
+                        <div class="card-value">2.4mm</div>
+                        <div class="card-unit">Last 24h</div>
+                        <div class="card-change positive"><i class="fas fa-arrow-up"></i> +0.8mm from yesterday</div>
+                    </div>
+                    
+                    <div class="weather-card">
+                        <div class="card-title">Wind Speed</div>
+                        <div class="card-value">12</div>
+                        <div class="card-unit">km/h</div>
+                        <div class="card-change negative"><i class="fas fa-arrow-down"></i> -3 km/h from yesterday</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Weather Forecast Dashboard v2.1 • Climate Solver Engine • Data updates every 15 minutes</p>
+        </footer>
+    </div>
+
+    <script>
+        // Initialize Chart
+        const ctx = document.getElementById('weatherChart').getContext('2d');
+        
+        // Sample data for different weather metrics
+        const chartData = {
+            temperature: {
+                labels: ['12 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'],
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: [18, 17, 16, 19, 22, 24, 21, 19],
+                    borderColor: '#ff6b6b',
+                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            humidity: {
+                labels: ['12 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'],
+                datasets: [{
+                    label: 'Humidity (%)',
+                    data: [75, 78, 82, 70, 65, 60, 68, 72],
+                    borderColor: '#4ecdc4',
+                    backgroundColor: 'rgba(78, 205, 196, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            rainfall: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Rainfall (mm)',
+                    data: [0, 1.2, 3.5, 2.4, 0.8, 0, 0.5],
+                    borderColor: '#45b7d1',
+                    backgroundColor: 'rgba(69, 183, 209, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            wind: {
+                labels: ['12 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'],
+                datasets: [{
+                    label: 'Wind Speed (km/h)',
+                    data: [8, 10, 12, 15, 14, 12, 10, 9],
+                    borderColor: '#96ceb4',
+                    backgroundColor: 'rgba(150, 206, 180, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            }
+        };
+        
+        const chartConfig = {
+            type: 'line',
+            data: chartData.temperature,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        };
+        
+        let weatherChart = new Chart(ctx, chartConfig);
+        
+        // Metric selection
+        const metricItems = document.querySelectorAll('.weather-metrics li');
+        const timeframeItems = document.querySelectorAll('.timeframe');
+        
+        metricItems.forEach(item => {
+            item.addEventListener('click', function() {
+                // Remove active class from all metrics
+                metricItems.forEach(i => i.classList.remove('active'));
+                // Add active class to clicked metric
+                this.classList.add('active');
+                
+                // Get the metric type
+                const metric = this.getAttribute('data-metric');
+                
+                // Update chart data based on selected metric
+                chartConfig.data = chartData[metric];
+                
+                // Update chart title
+                const metricNames = {
+                    temperature: 'Temperature Trends',
+                    humidity: 'Humidity Levels',
+                    rainfall: 'Rainfall Measurements',
+                    wind: 'Wind Speed Patterns'
+                };
+                
+                document.querySelector('.graph-title').textContent = metricNames[metric];
+                
+                // Update the chart
+                weatherChart.update();
+            });
+        });
+        
+        // Timeframe selection
+        timeframeItems.forEach(item => {
+            item.addEventListener('click', function() {
+                // Remove active class from all timeframes
+                timeframeItems.forEach(i => i.classList.remove('active'));
+                // Add active class to clicked timeframe
+                this.classList.add('active');
+                
+                // In a real app, this would fetch new data based on timeframe
+                // For demo, we'll just update the chart with slightly modified data
+                const timeframe = this.getAttribute('data-timeframe');
+                const activeMetric = document.querySelector('.weather-metrics li.active').getAttribute('data-metric');
+                
+                // Simulate data change based on timeframe
+                if (timeframe === 'week') {
+                    // Show weekly data
+                    chartConfig.data.labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                    
+                    if (activeMetric === 'temperature') {
+                        chartConfig.data.datasets[0].data = [20, 22, 19, 21, 24, 23, 22];
+                    } else if (activeMetric === 'humidity') {
+                        chartConfig.data.datasets[0].data = [70, 68, 72, 65, 60, 62, 65];
+                    } else if (activeMetric === 'rainfall') {
+                        chartConfig.data.datasets[0].data = [0, 1.2, 3.5, 2.4, 0.8, 0, 0.5];
+                    } else if (activeMetric === 'wind') {
+                        chartConfig.data.datasets[0].data = [10, 12, 15, 14, 12, 10, 8];
+                    }
+                } else if (timeframe === 'month') {
+                    // Show monthly data (simplified)
+                    chartConfig.data.labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+                    
+                    if (activeMetric === 'temperature') {
+                        chartConfig.data.datasets[0].data = [19, 21, 23, 20];
+                    } else if (activeMetric === 'humidity') {
+                        chartConfig.data.datasets[0].data = [75, 68, 62, 70];
+                    } else if (activeMetric === 'rainfall') {
+                        chartConfig.data.datasets[0].data = [5.2, 8.7, 3.4, 10.2];
+                    } else if (activeMetric === 'wind') {
+                        chartConfig.data.datasets[0].data = [12, 15, 10, 13];
+                    }
+                } else {
+                    // Show daily data (default)
+                    chartConfig.data.labels = ['12 AM', '3 AM', '6 AM', '9 AM', '12 PM', '3 PM', '6 PM', '9 PM'];
+                    chartConfig.data = chartData[activeMetric];
+                }
+                
+                // Update the chart
+                weatherChart.update();
+            });
+        });
+        
+        // Update time display
+        function updateTime() {
+            const now = new Date();
+            const options = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            const timeString = now.toLocaleTimeString('en-US', options);
+            document.getElementById('update-time').textContent = timeString;
+        }
+        
+        // Update time every second
+        updateTime();
+        setInterval(updateTime, 1000);
+        
+        // Simulate data update every 15 seconds (for demo purposes)
+        setInterval(() => {
+            // Randomly update one of the current weather values
+            const cards = document.querySelectorAll('.card-value');
+            const randomCardIndex = Math.floor(Math.random() * cards.length);
+            const card = cards[randomCardIndex];
+            
+            // Store original value
+            const originalText = card.textContent;
+            const originalValue = parseFloat(originalText);
+            const unit = originalText.replace(/[0-9.]/g, '');
+            
+            // Generate a small random change
+            const change = (Math.random() - 0.5) * 2;
+            const newValue = (originalValue + change).toFixed(1);
+            
+            // Update the value with a visual effect
+            card.style.color = '#ff6b6b';
+            card.textContent = newValue + unit;
+            
+            // Revert color after a short delay
+            setTimeout(() => {
+                card.style.color = '#1a2980';
+            }, 500);
+            
+        }, 15000);
+        
+        // Search functionality
+        const searchBox = document.querySelector('.search-box');
+        searchBox.addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                const searchTerm = this.value.toLowerCase();
+                if (searchTerm.includes('temp') || searchTerm.includes('heat') || searchTerm.includes('warm')) {
+                    // Simulate temperature selection
+                    document.querySelector('.temperature').click();
+                } else if (searchTerm.includes('humid') || searchTerm.includes('moist')) {
+                    // Simulate humidity selection
+                    document.querySelector('.humidity').click();
+                } else if (searchTerm.includes('rain') || searchTerm.includes('precip')) {
+                    // Simulate rainfall selection
+                    document.querySelector('.rainfall').click();
+                } else if (searchTerm.includes('wind') || searchTerm.includes('breeze')) {
+                    // Simulate wind selection
+                    document.querySelector('.wind').click();
+                }
+                
+                // Show a temporary message
+                this.value = `Searching for "${searchTerm}"...`;
+                setTimeout(() => {
+                    this.value = '';
+                }, 1500);
+            }
+        });
+    </script>
+    <!-- Add in the <head> section -->
+<style>
+.weather-back-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    padding: 12px 25px;
+    background: linear-gradient(90deg, #2196F3, #1976D2);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    z-index: 1000;
+    box-shadow: 0 5px 15px rgba(33, 150, 243, 0.3);
+}
+
+.weather-back-btn:hover {
+    background: linear-gradient(90deg, #1976D2, #1565C0);
+    transform: translateX(-5px);
+    box-shadow: 0 8px 20px rgba(33, 150, 243, 0.4);
+}
+
+.weather-back-btn:active {
+    transform: translateX(-2px);
+}
+</style>
+
+<!-- Add in the <body> section (at the top) -->
+<button class="weather-back-btn" id="backToClimate">
+    <i class="fas fa-arrow-left"></i> Back to Climate Solver
+</button>
+
+<script>
+document.getElementById('backToClimate').addEventListener('click', function() {
+    // Show loading animation
+    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+    this.disabled = true;
+    
+    // Go back to main app
+    setTimeout(() => {
+        window.location.href = 'index.html';
+    }, 300);
+    
+    // Fallback after 5 seconds
+    setTimeout(() => {
+        if (this.disabled) {
+            this.innerHTML = '<i class="fas fa-arrow-left"></i> Back to Climate Solver';
+            this.disabled = false;
+            alert('Navigation taking too long. Please click the link below.');
+            
+            // Create emergency link
+            const emergencyDiv = document.createElement('div');
+            emergencyDiv.style.cssText = `
+                position: fixed;
+                top: 80px;
+                left: 20px;
+                background: rgba(33, 150, 243, 0.95);
+                padding: 15px;
+                border-radius: 10px;
+                border: 2px solid #2196F3;
+                z-index: 1000;
+                max-width: 300px;
+            `;
+            emergencyDiv.innerHTML = `
+                <p style="margin-bottom: 10px; color: white;">
+                    <i class="fas fa-exclamation-triangle"></i> Navigation issue
+                </p>
+                <a href="index.html" style="
+                    display: block;
+                    padding: 10px 15px;
+                    background: white;
+                    color: #2196F3;
+                    border-radius: 5px;
+                    text-align: center;
+                    font-weight: bold;
+                    text-decoration: none;
+                ">
+                    Click here to return
+                </a>
+            `;
+            document.body.appendChild(emergencyDiv);
+        }
+    }, 5000);
+});
+</script>
+</body>
+</html>

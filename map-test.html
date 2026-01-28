@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map Test - Climate Solver</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        body { margin: 0; padding: 20px; background: #0f172a; color: white; }
+        #map { height: 500px; width: 100%; border-radius: 10px; }
+        .controls { margin: 20px 0; display: flex; gap: 10px; }
+        button { padding: 10px 20px; background: #0ea5e9; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>🌍 Map Test Page</h1>
+    <div id="map"></div>
+    <div class="controls">
+        <button onclick="addMarker()">Add Marker</button>
+        <button onclick="locateMe()">Locate Me</button>
+        <button onclick="switchLayer()">Switch Layer</button>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        let map = L.map('map').setView([-1.2864, 36.8172], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+        
+        function addMarker() {
+            L.marker(map.getCenter()).addTo(map)
+                .bindPopup('Test Marker')
+                .openPopup();
+        }
+        
+        function locateMe() {
+            navigator.geolocation.getCurrentPosition(pos => {
+                map.setView([pos.coords.latitude, pos.coords.longitude], 13);
+                L.marker([pos.coords.latitude, pos.coords.longitude])
+                    .addTo(map)
+                    .bindPopup('Your Location')
+                    .openPopup();
+            });
+        }
+        
+        function switchLayer() {
+            alert('Layer switching would be implemented here');
+        }
+    </script>
+</body>
+</html>
